@@ -63,6 +63,19 @@ GitHub → **Actions → Set up database → Run workflow** (pick branch `claude
 until it's merged to `main`). It checks the secrets, creates the tables, adds the default settings
 and creates the engineer and demo users. The run summary lists what it did. Safe to run again.
 
+## 4a. Backend on Modal (recommended if Azure student verification fails)
+
+No student ID, no Azure. Modal's Starter plan includes free monthly credit.
+
+1. [modal.com](https://modal.com) → **Sign up** with GitHub.
+2. Modal dashboard → **Settings → API Tokens → New token**. It shows a **Token ID** (`ak-…`) and a
+   **Token Secret** (`as-…`) once.
+3. GitHub `production` environment → add secrets `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`.
+4. GitHub → **Actions → Deploy backend (Modal) → Run workflow**. The run summary shows the API
+   address (`https://<workspace>--roadsense-api.modal.run`). Add it as the variable `API_URL`.
+5. Skip sections 4 and 5 (Azure); continue with section 6 (Vercel). To redeploy after changing
+   settings (e.g. `ALLOWED_ORIGINS`), run **Deploy backend (Modal)** again.
+
 ## 4. Azure (in the browser, about 10 minutes)
 
 1. Activate **Azure for Students** through the GitHub Student Developer Pack (no card needed).

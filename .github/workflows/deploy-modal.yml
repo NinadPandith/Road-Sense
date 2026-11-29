@@ -1,0 +1,89 @@
+name: Deploy backend (Modal)
+
+# Deploys the API to Modal (no Azure needed). Needs, in the "production" environment:
+#   secrets MODAL_TOKEN_ID, MODAL_TOKEN_SECRET (modal.com -> Settings -> API Tokens)
+#   plus the database/Supabase secrets used by "Set up database".
+# Optional variables: ALLOWED_ORIGINS (the Vercel address), HF_MODEL_REPO, MODEL_VERSION.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/deploy-modal.yml"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Check the Modal keys are set
+        run: |
+          if [ -z "$MODAL_TOKEN_ID" ] || [ -z "$MODAL_TOKEN_SECRET" ]; then
+            echo "::error::Add MODAL_TOKEN_ID and MODAL_TOKEN_SECRET under Settings > Environments > production (modal.com > Settings > API Tokens > New token)."
+            exit 1
+          fi
+
+      - name: Run migrations
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: uv sync --frozen --no-dev && uv run alembic upgrade head
+
+      - name: Install the Modal client
+        run: uv tool install modal
+
+      - name: Store the backend's settings as a Modal secret
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SUPABASE_JWT_SECRET: ${{ secrets.SUPABASE_JWT_SECRET }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          IP_HASH_SALT: ${{ secrets.IP_HASH_SALT }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          ALLOWED_ORIGINS: ${{ vars.ALLOWED_ORIGINS || 'http://localhost:5173' }}
+          HF_MODEL_REPO: ${{ vars.HF_MODEL_REPO }}
+          MODEL_VERSION: ${{ vars.MODEL_VERSION || 'none-yet' }}
+          PILOT_AREA_NAME: ${{ vars.PILOT_AREA_NAME || 'the pilot area' }}
+        run: |
+          modal secret create roadsense-env --force \
+            DATABASE_URL="$DATABASE_URL" \
+            SUPABASE_SERVICE_KEY="$SUPABASE_SERVICE_KEY" \
+            SUPABASE_JWT_SECRET="$SUPABASE_JWT_SECRET" \
+            CRON_SECRET="$CRON_SECRET" \
+            IP_HASH_SALT="$IP_HASH_SALT" \
+            SUPABASE_URL="$SUPABASE_URL" \
+            ALLOWED_ORIGINS="$ALLOWED_ORIGINS" \
+            HF_MODEL_REPO="$HF_MODEL_REPO" \
+            MODEL_VERSION="$MODEL_VERSION" \
+            PILOT_AREA_NAME="$PILOT_AREA_NAME" > /dev/null
+          echo "Modal secret roadsense-env updated"
+
+      - name: Deploy
+        run: modal deploy backend/modal_app.py
+
+      - name: Find the API address and check it answers
+        run: |
+          URL=$(uvx --from modal python -c "import modal; print(modal.Function.from_name('roadsense', 'api').get_web_url())")
+          echo "API address: $URL"
+          for i in $(seq 1 18); do
+            if curl -fsS "$URL/health"; then
+              echo
+              {
+                echo "### Backend is live"
+                echo ""
+                echo "API address: **$URL**"
+                echo ""
+                echo "Add it as the variable \`API_URL\` in Settings > Environments > production,"
+                echo "and use it as \`VITE_API_URL\` in Vercel."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::The API didn't answer /health at $URL. Check the Modal dashboard's logs for the roadsense app."
+          exit 1
