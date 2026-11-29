@@ -142,11 +142,22 @@ def seed_users(db: Session) -> None:
             json={"email": email, "password": password, "email_confirm": True},
             timeout=30,
         )
-        if r.status_code == 422:
-            user_id = db.scalar(text("select id from auth.users where email = :e"), {"e": email})
-        else:
-            r.raise_for_status()
+        user_id = None
+        if r.status_code in (200, 201):
             user_id = r.json()["id"]
+        else:
+            # Already registered? Then reuse it. Anything else: show Supabase's reason (no secrets).
+            user_id = db.scalar(
+                text("select id from auth.users where lower(email) = lower(:e)"), {"e": email}
+            )
+            if user_id is None:
+                try:
+                    body = r.json()
+                except ValueError:
+                    body = {}
+                reason = body.get("msg") or body.get("message") or body.get("error_description")
+                code = body.get("error_code") or body.get("code") or r.status_code
+                sys.exit(f"users: Supabase refused to create the {role} user ({code}): {reason}")
         db.execute(
             text(
                 "insert into profiles (id, full_name, role) values (:id, :n, :r) "
