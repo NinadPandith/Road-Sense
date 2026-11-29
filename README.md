@@ -1,20 +1,42 @@
+<div align="center">
+
+<img src="frontend/public/icon-192.png" alt="RoadSense logo" width="88">
+
 # RoadSense
 
-**RoadSense doesn't just detect potholes; it tells a city which one to fix first, and why.**
+**Detects potholes, scores how dangerous each one is, and tells a city which to fix first, and why.**
+
+[![CI](https://github.com/NinadPandith/Road-Sense/actions/workflows/ci.yml/badge.svg?branch=claude/eloquent-gates-een41c)](https://github.com/NinadPandith/Road-Sense/actions/workflows/ci.yml)
+[![Licence: AGPL v3](https://img.shields.io/badge/licence-AGPL--3.0-blue.svg)](LICENSE)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![React + TypeScript](https://img.shields.io/badge/react-typescript-3178C6?logo=typescript&logoColor=white)
+![PostGIS](https://img.shields.io/badge/postgis-supabase-3ECF8E?logo=supabase&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?logo=pwa&logoColor=white)
+
+[**Live app**](https://roadsense-kohl.vercel.app) ·
+[API docs](https://ninadpandith--roadsense-api.us-east.modal.run/docs) ·
+[Results](https://roadsense-kohl.vercel.app/results) ·
+[Documentation](docs)
+
+</div>
 
 RoadSense finds road damage in phone photos and dashcam video, estimates how dangerous each defect
 is, merges duplicate reports of the same spot, and gives municipal engineers a ranked, explained
 repair list on a live map.
 
-[**Live demo**](https://YOUR-APP.vercel.app) · [Demo video (3 min)](https://youtu.be/YOUR-VIDEO) ·
-[Results](https://YOUR-APP.vercel.app/results) · [Models on Hugging Face](https://huggingface.co/YOUR-HF-USER/roadsense-models) ·
-[Local dataset](https://huggingface.co/datasets/YOUR-HF-USER/roadsense-local)
+<p align="center">
+  <img src="docs/images/screens/home.png" alt="Citizen home screen with Report a pothole, Track my report and Drive mode" width="230">
+  &nbsp;
+  <img src="docs/images/screens/login.png" alt="Engineer sign-in screen with the read-only demo account" width="230">
+  &nbsp;
+  <img src="docs/images/screens/results.png" alt="Results page comparing models and validating the severity score" width="230">
+</p>
 
-> Try the engineer dashboard with the read-only demo account: the login screen shows the
-> credentials (**Try the demo account**).
-
-![RoadSense demo](docs/images/demo.gif)
-<!-- Record with the app open on a phone: report a pothole -> result card -> dashboard. Save as docs/images/demo.gif (≤ 8 MB). -->
+> **Try it:** citizens report without an account. To see the engineer dashboard, open
+> **Engineer sign in → Try the demo account (read only)**.
+>
+> **Status:** the app, API and database are live. The detection models are being trained on
+> RDD2022 plus local road images, so photo scoring and the results below are pending.
 
 ## Why
 
@@ -51,22 +73,22 @@ act on and explain.
 ## Results
 
 Measured on images the models never saw during training. Full tables and failure cases:
-[results page](https://YOUR-APP.vercel.app/results) · source files in [`ml/results/`](ml/results).
+[results page](https://roadsense-kohl.vercel.app/results) · source files in [`ml/results/`](ml/results).
 
 | Experiment | Result |
 |------------|--------|
-| E1 Pothole detection (YOLO11s, RDD2022 India test) | mAP@0.5 **[[RESULT: E1 pothole AP@0.5]]** on [[RESULT: test images]] images |
-| E2 Gain from local data (local test set) | **[[RESULT: E2 mAP gain]]** mAP@0.5 points |
-| E3 Severity vs hand labels (held-out half) | accuracy [[RESULT: E3 accuracy]], weighted kappa [[RESULT: E3 kappa]] |
-| E5 Duplicate merge accuracy (route ridden twice) | [[RESULT: E5 merge accuracy at 5 m]] |
-| E6 Photo report, upload to result | [[RESULT: E6 median seconds]] s (median) |
+| E1 Pothole detection (YOLO11s, RDD2022 India test) | Pending: training in progress |
+| E2 Gain from local data (local test set) | Pending |
+| E3 Severity vs hand labels (held-out half) | Pending |
+| E5 Duplicate merge accuracy (route ridden twice) | Pending |
+| E6 Photo report, upload to result | Pending |
 
 ## Tech stack
 
 React + TypeScript + Vite PWA (Tailwind, TanStack Query, Leaflet, Recharts, ONNX Runtime Web) ·
 FastAPI (Pydantic, SQLAlchemy, Alembic, ONNX Runtime, OpenCV) · Supabase (Postgres + PostGIS,
 Storage, Auth, Realtime) · Ultralytics YOLO11 trained on Kaggle · Depth Anything V2 Small ·
-Vercel + Azure Container Apps · GitHub Actions. Everything runs on free tiers.
+Vercel + Modal (serverless) · GitHub Actions. Everything runs on free tiers.
 Details and reasons: [docs/tech-stack.md](docs/tech-stack.md).
 
 ## Run it locally
@@ -78,7 +100,7 @@ git clone https://github.com/NinadPandith/Road-Sense.git
 ```
 
 ```bash
-cd Road-Sense && HF_MODEL_REPO=YOUR-HF-USER/roadsense-models docker compose up --build
+cd Road-Sense && HF_MODEL_REPO=<hf-user>/roadsense-models docker compose up --build
 ```
 
 Open <http://localhost:5173> for the app and <http://localhost:8000/docs> for the API. Without
@@ -148,6 +170,16 @@ CI runs all three, plus lint and accessibility checks (axe), on every push.
 - The detector was trained on RDD2022 and one city's roads; accuracy elsewhere will differ.
 - Speed breakers, wet patches and deep shadows cause false detections (see failure cases).
 - Phone GPS is accurate to 5–15 m, which limits how finely reports can be merged.
+
+## Deployment
+
+Frontend on Vercel, API on Modal, data on Supabase; database setup and backend deploys are one
+click in GitHub Actions. Step by step: [docs/deployment.md](docs/deployment.md).
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Please report vulnerabilities privately, as described in
+[SECURITY.md](SECURITY.md).
 
 ## Licence and credits
 

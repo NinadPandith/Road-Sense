@@ -1,9 +1,11 @@
 # Deployment (D2, D3)
 
-Frontend on Vercel, backend container on Azure Container Apps, data on Supabase, models on the
-Hugging Face Hub. Everything is free-tier. **No software to install on your laptop**: the database
-setup and the backend deploy run in GitHub Actions, and Azure is set up from Azure Cloud Shell in
-the browser.
+Frontend on Vercel, backend on Modal (Azure Container Apps is an alternative), data on Supabase,
+models on the Hugging Face Hub. Everything is free-tier. **No software to install on your
+laptop**: the database setup and the backend deploy run in GitHub Actions.
+
+Live: app <https://roadsense-kohl.vercel.app> · API
+<https://ninadpandith--roadsense-api.us-east.modal.run>
 
 All keys live in **one place**: GitHub → repository **Settings → Environments → `production`**.
 Never paste keys into chats, issues or code.
@@ -63,7 +65,7 @@ GitHub → **Actions → Set up database → Run workflow** (pick branch `claude
 until it's merged to `main`). It checks the secrets, creates the tables, adds the default settings
 and creates the engineer and demo users. The run summary lists what it did. Safe to run again.
 
-## 4a. Backend on Modal (recommended if Azure student verification fails)
+## 4a. Backend on Modal (used for the live app)
 
 No student ID, no Azure. Modal's Starter plan includes free monthly credit.
 
@@ -76,7 +78,7 @@ No student ID, no Azure. Modal's Starter plan includes free monthly credit.
 5. Skip sections 4 and 5 (Azure); continue with section 6 (Vercel). To redeploy after changing
    settings (e.g. `ALLOWED_ORIGINS`), run **Deploy backend (Modal)** again.
 
-## 4. Azure (in the browser, about 10 minutes)
+## 4. Alternative: Azure (in the browser, about 10 minutes)
 
 1. Activate **Azure for Students** through the GitHub Student Developer Pack (no card needed).
 2. Open [portal.azure.com](https://portal.azure.com) → the **>_** (Cloud Shell) icon in the top
@@ -92,9 +94,9 @@ curl -fsSL https://raw.githubusercontent.com/NinadPandith/Road-Sense/claude/eloq
    environment: `API_URL`, `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`.
    They are IDs, not passwords. GitHub signs in to Azure with OIDC, so no Azure password is stored.
 
-## 5. Deploy the backend (one click)
+## 5. Alternative: deploy the backend to Azure (one click)
 
-1. GitHub → **Actions → Deploy backend → Run workflow** (same branch). It builds the image, runs
+1. GitHub → **Actions → Deploy backend (Azure, alternative) → Run workflow** (same branch). It builds the image, runs
    the migrations, and configures and updates the Azure app from the `production` environment.
 2. The first run fails at the smoke test because the new image is private. Open your GitHub
    profile → **Packages → roadsense-api → Package settings → Danger zone → Change visibility →
@@ -160,4 +162,4 @@ Open the app 5–10 minutes early: scale-to-zero means the first request loads t
 | Smoke test fails, logs say `unauthorized` pulling the image | Make the `roadsense-api` package public (step 5.2) |
 | Browser console: CORS error | `ALLOWED_ORIGINS` must exactly match the Vercel address, then redeploy |
 | Sign-in works but screens say "Please sign in again" | The user has no row in `profiles` (re-run *Set up database*) or the JWT secret is wrong |
-| See the backend's logs | Cloud Shell: `az containerapp logs show -n roadsense-api -g roadsense --follow` |
+| See the backend's logs | Modal dashboard → **Apps → roadsense → Logs**. On Azure, Cloud Shell: `az containerapp logs show -n roadsense-api -g roadsense --follow` |

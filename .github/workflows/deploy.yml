@@ -1,13 +1,11 @@
-name: Deploy backend
+name: Deploy backend (Azure, alternative)
 
 # Builds the API image, pushes it to GitHub Container Registry, runs database migrations, and
 # updates the Azure Container App with the new image AND its settings (all keys live in GitHub's
 # "production" environment, so nothing is configured by hand in Azure).
 # The frontend deploys itself through Vercel's GitHub app.
+# Not used by default: the live API runs on Modal (deploy-modal.yml). Manual only.
 on:
-  push:
-    branches: [main]
-    paths: ["backend/**", ".github/workflows/deploy.yml"]
   workflow_dispatch:
 
 permissions:
