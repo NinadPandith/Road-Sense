@@ -24,7 +24,7 @@ jobs:
       DEMO_EMAIL: ${{ vars.DEMO_EMAIL || 'demo@roadsense.app' }}
       DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
       - name: Check the secrets are set
         run: |
