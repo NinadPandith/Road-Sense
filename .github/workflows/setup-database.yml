@@ -40,6 +40,17 @@ jobs:
             postgresql+psycopg://*pooler.supabase.com:5432/*) ;;
             *) echo "::error::DATABASE_URL must start with postgresql+psycopg:// and be the Session pooler address (port 5432)"; exit 1 ;;
           esac
+          # The part between "://" and the host must be user:password with special characters
+          # encoded. Checked without ever printing the value.
+          creds="${DATABASE_URL#*://}"; creds="${creds%@*pooler.supabase.com*}"
+          case "$creds" in
+            *@*|*/*|*\#*|*\?*|*" "*)
+              echo "::error::The password in DATABASE_URL has an unencoded special character (@ / # ? or a space). Encode it (@ as %40, / as %2F, # as %23, ? as %3F) or use a password with only letters and numbers."
+              exit 1 ;;
+          esac
+          case "$creds" in
+            *"["*|*"]"*) echo "::error::DATABASE_URL still contains [ ] brackets around the password; remove them."; exit 1 ;;
+          esac
       - run: uv sync --frozen --no-dev
       - name: Create the tables
         run: uv run alembic upgrade head
